@@ -1,0 +1,37 @@
+name: EOF test (Windows)
+on:
+  push:
+    branches: [ssl-eof-buffered-data]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        python-version: ['3.10', '3.12', '3.14', '3.14t', '3.15']
+        include:
+          - os: windows-11-arm
+            python-version: '3.13'
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: true
+    - uses: actions/setup-python@v7
+      with:
+        check-latest: true
+        python-version: ${{ matrix.python-version }}
+    - run: python -m pip install --upgrade setuptools wheel pip cython pytest aiohttp aiodns
+    - run: pip install -e .
+    - name: new EOF tests
+      run: pytest -vv tests/test_tcp.py -k "reading_paused or after_eof or handler_not_set"
+      shell: bash
+    - name: full suite
+      if: always()
+      env:
+        PIP_USER: 1
+      run: pytest -vv
+      shell: bash
